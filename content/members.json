@@ -28,12 +28,12 @@
   },
   {
     "order": 4,
-    "photo": "images/members/weird.jpg",
-    "penName": "weird",
-    "realName": "Arushi",
-    "role": "Software Developer",
-    "bio": "Making things that are beneficial for both you and me.",
-    "portfolio": "https://arushiport.netlify.app/"
+    "photo": "images/members/tanvi-gupta.jpeg",
+    "penName": "Tanvi",
+    "realName": "Tanvi Gupta",
+    "role": "Analytics & AI Enthusiast",
+    "bio": "Curious, analytical, and always building. Exploring tech, data, AI, and whatever comes next.",
+    "portfolio": null
   },
   {
     "order": 5,
