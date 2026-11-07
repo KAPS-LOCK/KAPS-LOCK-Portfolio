@@ -98,7 +98,7 @@ vercel.json              → tells Vercel to run tools/generate.js on every depl
 
 ## Viewing it
 
-https://kaps-lock.vercel.app/
+https://kapslock.xyz/
 
 ## Notes
 
