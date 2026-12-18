@@ -47,26 +47,53 @@ function escapeHtml(str) {
 }
 
 // Small, dependency-free markdown subset: paragraphs (blank-line separated),
-// ## headings, standalone ![alt](src) images, **bold**, *italic*,
-// [text](url) links. Raw inline HTML (e.g. <br>) passes through untouched.
+// ## headings, standalone ![alt](src) images, **bold**, *italic*, `code`,
+// [text](url) links, "- " bullet lists, and ``` fenced code blocks.
+// Raw inline HTML (e.g. <br>) passes through untouched.
 function inlineMarkdown(text) {
-  return text
+  const codeSpans = [];
+  text = text.replace(/`([^`]+)`/g, (_, code) => {
+    codeSpans.push(`<code>${escapeHtml(code)}</code>`);
+    return `\u0000${codeSpans.length - 1}\u0000`;
+  });
+  text = text
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return text.replace(/\u0000(\d+)\u0000/g, (_, i) => codeSpans[Number(i)]);
 }
 
 function markdownToHtml(body) {
+  // Pull fenced code blocks out first so blank lines inside them (e.g. in a
+  // script) don't get treated as paragraph breaks.
+  const codeBlocks = [];
+  body = body.replace(/```(\w*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
+    const cls = lang ? ` class="language-${lang}"` : "";
+    codeBlocks.push(
+      `<pre><code${cls}>${escapeHtml(code.replace(/\r?\n$/, ""))}</code></pre>`
+    );
+    return `\n\n\u0001${codeBlocks.length - 1}\u0001\n\n`;
+  });
+
   return body
     .split(/\r?\n\s*\r?\n/)
     .map((block) => block.trim())
     .filter(Boolean)
     .map((block) => {
+      const codeBlock = block.match(/^\u0001(\d+)\u0001$/);
+      if (codeBlock) return codeBlocks[Number(codeBlock[1])];
       const heading = block.match(/^##\s+(.+)$/);
       if (heading) return `<h2>${inlineMarkdown(heading[1])}</h2>`;
       const image = block.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
       if (image) {
         return `<figure><img src="${image[2]}" alt="${escapeHtml(image[1])}" loading="lazy" /></figure>`;
+      }
+      const lines = block.split(/\r?\n/);
+      if (lines.every((l) => /^-\s+/.test(l.trim()))) {
+        const items = lines
+          .map((l) => `<li>${inlineMarkdown(l.trim().replace(/^-\s+/, ""))}</li>`)
+          .join("\n      ");
+        return `<ul>\n      ${items}\n    </ul>`;
       }
       return `<p>${inlineMarkdown(block)}</p>`;
     })
@@ -199,7 +226,7 @@ ${headMeta({
 
 ${HEADER}
 
-<main class="post-main">
+<main class="post-main" data-slug="${p.slug}">
   <div class="wrap">
     <div class="post-wrap">
 
