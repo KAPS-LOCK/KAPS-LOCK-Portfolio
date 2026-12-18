@@ -627,6 +627,12 @@ main[data-slug="nitectf-2026-glimpse"] .post-body h2 {
   font-size: 20px;
   line-height: 1.4;
 }
+main[data-slug="nitectf-2026-glimpse"] .post-body h3 {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 1.4;
+}
 main[data-slug="nitectf-2026-glimpse"] .post-body p,
 main[data-slug="nitectf-2026-glimpse"] .post-body li {
   font-family: var(--font-sans);
@@ -733,6 +739,13 @@ main[data-slug="nitectf-2026-glimpse"] .post-body li {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: 30px;
+  color: var(--ink);
+}
+.post-body h3 {
+  margin: 32px 0 14px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 23px;
   color: var(--ink);
 }
 .post-body figure {

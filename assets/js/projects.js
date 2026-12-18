@@ -110,7 +110,7 @@ function renderSlide(p, i, byPenName) {
   return `<div class="slide${i === 0 ? " active" : ""}">
     <img class="slide-cover" src="${escapeHtml(p.cover)}" alt="" loading="${i === 0 ? "eager" : "lazy"}" />
     <div class="slide-scrim"></div>
-    <a class="slide-hit" href="projects/${escapeHtml(p.slug)}.html" aria-label="Read the ${escapeHtml(p.title)} write-up"></a>
+    <a class="slide-hit" href="/projects/${escapeHtml(p.slug)}.html" aria-label="Read the ${escapeHtml(p.title)} write-up"></a>
     <div class="slide-info">
       <h3 class="slide-title">${escapeHtml(p.title)}</h3>
       <p class="slide-summary">${escapeHtml(p.summary || "")}</p>

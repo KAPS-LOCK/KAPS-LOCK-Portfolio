@@ -47,7 +47,7 @@ function escapeHtml(str) {
 }
 
 // Small, dependency-free markdown subset: paragraphs (blank-line separated),
-// ## headings, standalone ![alt](src) images, **bold**, *italic*, `code`,
+// ## and ### headings, standalone ![alt](src) images, **bold**, *italic*, `code`,
 // [text](url) links, "- " bullet lists, and ``` fenced code blocks.
 // Raw inline HTML (e.g. <br>) passes through untouched.
 function inlineMarkdown(text) {
@@ -82,6 +82,8 @@ function markdownToHtml(body) {
     .map((block) => {
       const codeBlock = block.match(/^\u0001(\d+)\u0001$/);
       if (codeBlock) return codeBlocks[Number(codeBlock[1])];
+      const subheading = block.match(/^###\s+(.+)$/);
+      if (subheading) return `<h3>${inlineMarkdown(subheading[1])}</h3>`;
       const heading = block.match(/^##\s+(.+)$/);
       if (heading) return `<h2>${inlineMarkdown(heading[1])}</h2>`;
       const image = block.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
@@ -257,7 +259,7 @@ ${FOOTER}
 function blogIndexHtml(posts) {
   const cards = posts
     .map(
-      (p) => `        <a href="${p.slug}.html" class="card">
+      (p) => `        <a href="/projects/${p.slug}.html" class="card">
           <div class="card-photo">
             <img src="../${p.cover || "images/placeholder.png"}" alt="${escapeHtml(p.title)} cover" loading="lazy" />
           </div>
