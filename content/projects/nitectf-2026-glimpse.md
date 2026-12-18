@@ -41,7 +41,7 @@ The filter catches the obvious keywords and lets every `Object.prototype` method
 
 ## Solve
 
-## 1. The wrong gadget: toString
+### 1. The wrong gadget: toString
 
 I went straight at `toString`. The pattern I had in mind was terjanq's "Positive Players" writeup from justCTF 2025: a deep-merge that checks `key in target`, finds that `toString` is already "in" the target because every object inherits it, and `Object.assign`s the attacker's payload onto `Object.prototype.toString`. Every object in the process then inherits whatever you wrote.
 
@@ -49,7 +49,7 @@ I polluted it, then tried logging in as `toString` with every password shape I c
 
 It was a false negative. I was testing the wrong gadget, and reading another account's theme doesn't tell you anything about a pollution that only a specific call site reads.
 
-## 2. The right gadget: valueOf
+### 2. The right gadget: valueOf
 
 `GET /theme?valueOf.password=<pw>&valueOf.username=valueOf&valueOf.isAdmin=true&valueOf.theme.accent=slate` merges into my theme. The merge recurses into `target.valueOf`, which has no own key, so the lookup returns `Object.prototype.valueOf`. It then does `Object.assign(Object.prototype.valueOf, { password: "<pw>", username: "valueOf", isAdmin: "true", theme: {...} })` — and that sticks on the shared inherited function for the life of the process.
 
@@ -68,7 +68,7 @@ The handler reads `users["valueOf"]`. There's no own `"valueOf"` key, so the loo
 
 Why `valueOf` and not `toString`? Both pollute the same way, but the login handler seems to coerce the user record (probably a `user.toString()` somewhere) before the password compare, which breaks once `toString` is a function holding my data instead of the default one. `valueOf` has no equivalent coercion in that path, so the record survives long enough for the compare to run.
 
-## 3. XSS on a card, served to the bot
+### 3. XSS on a card, served to the bot
 
 Being `isAdmin: true` isn't enough — `GET /admin` and `POST /admin/publish` still answer `{"error":"curator bot only"}`. That side of the app is locked to a specific headless worker, and spoofing user agents, origins, and forwarded-IP headers does nothing.
 
@@ -98,7 +98,7 @@ Content-Type: application/json
 
 A fragment never reaches the server, but the bot's browser applies it on load. It visits the profile, `profile.js` runs, the client-side pollution fires, and the badge renderer drops my `<img>` into the DOM. `onerror` runs with the bot's cookies.
 
-## 4. Curator console to RCE
+### 4. Curator console to RCE
 
 From inside the bot's session, `/admin/publish` is reachable. It deep-merges the JSON body into the next card's config without filtering nested prototype keys, then renders that config with Pug.
 
