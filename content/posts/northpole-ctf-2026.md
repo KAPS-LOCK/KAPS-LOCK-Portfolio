@@ -1,7 +1,7 @@
 ---
 title: From #2 to #11, our first global CTF
 date: 2026-12-24
-summary: 24 hours, a VPN that would not connect, and their cheat detection system at the end
+summary: 24 hours of Christmas targets and a VPN that would not connect
 cover: images/covers/northpole-ctf-2026.jpg
 tech: Web, Red Team, AI, Crypto, DFIR, Blockchain
 event: HackFury North Pole CTF 2026
@@ -71,16 +71,6 @@ Got a deleted PDF back, last secret in it, flag, fuck yes
 **Pratima:** Free Holiday Game, Cold Front, Frostband Firmware, Advent Giveaway, Lost at the Staff Party, Gift Card Resellers, Seeded Nice List, Grotto VM
 
 **Both:** Advent Swap, Advent Gallery, Santa's Sleigh Lock, Krampus Delivery, Naughty List RSA, Grinch in the Logs, yeah we should have checked the Notion page
-
-## The cheat detection system
-
-Then their **"cheat detection system"** went off on us, we got points deducted, and we dropped to #11
-
-![two Spider-Men pointing at each other](../images/memes/spiderman-pointing.webp "their AI, spotting AI")
-
-**Irony** is, their website was **made by AI**, their challenges were **made by AI**, even their **"cheat detection system"** was **made by AI**
-
-> AI for me, but not for thee
 
 First global CTF, had a blast, learned a ton, back next winter
 
