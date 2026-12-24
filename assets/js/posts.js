@@ -1,14 +1,14 @@
-// Fetches content/projects.json (written by tools/generate.js) and content/members.json,
-// then renders the auto-sliding Projects carousel on index.html.
+// Fetches content/posts.json (written by tools/generate.js) and content/members.json,
+// then renders the auto-sliding Posts carousel on index.html.
 // If there are no posts yet, the section stays hidden.
 
-document.addEventListener("DOMContentLoaded", function () {
-  const section = document.getElementById("projects");
-  const carousel = document.getElementById("projects-carousel");
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
+  const section = document.getElementById("posts");
+  const carousel = document.getElementById("posts-carousel");
   if (!section || !carousel) return;
 
   Promise.all([
-    fetch("content/projects.json").then((res) => (res.ok ? res.json() : [])),
+    fetch("content/posts.json").then((res) => (res.ok ? res.json() : [])),
     fetch("content/members.json").then((res) => (res.ok ? res.json() : [])),
   ]).then(([posts, members]) => {
     if (!posts.length) return;
@@ -17,15 +17,15 @@ document.addEventListener("DOMContentLoaded", function () {
     members.forEach((m) => (byPenName[m.penName] = m));
 
     section.hidden = false;
-    const count = section.querySelector(".projects-count");
+    const count = section.querySelector(".posts-count");
     if (count) count.textContent = `${posts.length} write-up${posts.length === 1 ? "" : "s"}`;
 
     carousel.innerHTML = `
       <div class="carousel-frame">
         ${posts.map((p, i) => renderSlide(p, i, byPenName)).join("\n")}
       </div>
-      <button class="carousel-arrow prev" aria-label="Previous project">&larr;</button>
-      <button class="carousel-arrow next" aria-label="Next project">&rarr;</button>
+      <button class="carousel-arrow prev" aria-label="Previous post">&larr;</button>
+      <button class="carousel-arrow next" aria-label="Next post">&rarr;</button>
       <div class="carousel-dots" role="tablist">
         ${posts
           .map(
@@ -40,17 +40,18 @@ document.addEventListener("DOMContentLoaded", function () {
     const prev = carousel.querySelector(".carousel-arrow.prev");
     const next = carousel.querySelector(".carousel-arrow.next");
     let index = 0;
-    let timer = null;
 
     function show(i) {
       index = (i + slides.length) % slides.length;
       slides.forEach((s, j) => s.classList.toggle("active", j === index));
-      dots.forEach((d, j) => d.classList.toggle("active", j === index));
+      dots.forEach((d) => d.classList.remove("active"));
+      void dots[index].offsetWidth; // reflow so the bar restarts from empty
+      dots[index].classList.add("active");
     }
 
-    prev.addEventListener("click", () => { show(index - 1); restart(); });
-    next.addEventListener("click", () => { show(index + 1); restart(); });
-    dots.forEach((d, i) => d.addEventListener("click", () => { show(i); restart(); }));
+    prev.addEventListener("click", () => show(index - 1));
+    next.addEventListener("click", () => show(index + 1));
+    dots.forEach((d, i) => d.addEventListener("click", () => show(i)));
 
     if (slides.length < 2) {
       prev.hidden = next.hidden = true;
@@ -65,19 +66,19 @@ document.addEventListener("DOMContentLoaded", function () {
       if (touchX === null) return;
       const dx = e.changedTouches[0].clientX - touchX;
       touchX = null;
-      if (Math.abs(dx) > 40) { show(index + (dx < 0 ? 1 : -1)); restart(); }
+      if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1));
     }, { passive: true });
 
-    // Auto-advance, pausing on hover/focus; off entirely for reduced motion.
-    const autoOk = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function start() { if (autoOk && !timer) timer = setInterval(() => show(index + 1), 6000); }
-    function stop() { clearInterval(timer); timer = null; }
-    function restart() { stop(); start(); }
-    carousel.addEventListener("mouseenter", stop);
-    carousel.addEventListener("mouseleave", start);
-    carousel.addEventListener("focusin", stop);
-    carousel.addEventListener("focusout", start);
-    start();
+    // Auto-advance when the active bar finishes filling (no animation under reduced motion).
+    // Hover and keyboard focus pause it.
+    carousel.addEventListener("animationend", (e) => {
+      if (e.animationName === "slide-timer") show(index + 1);
+    });
+    const pause = (on) => carousel.classList.toggle("paused", on);
+    carousel.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && pause(true));
+    carousel.addEventListener("pointerleave", () => pause(false));
+    carousel.addEventListener("focusin", (e) => e.target.matches(":focus-visible") && pause(true));
+    carousel.addEventListener("focusout", () => pause(false));
   });
 });
 
@@ -110,7 +111,7 @@ function renderSlide(p, i, byPenName) {
   return `<div class="slide${i === 0 ? " active" : ""}">
     <img class="slide-cover" src="${escapeHtml(p.cover)}" alt="" loading="${i === 0 ? "eager" : "lazy"}" />
     <div class="slide-scrim"></div>
-    <a class="slide-hit" href="/projects/${escapeHtml(p.slug)}.html" aria-label="Read the ${escapeHtml(p.title)} write-up"></a>
+    <a class="slide-hit" href="/posts/${escapeHtml(p.slug)}.html" aria-label="Read the ${escapeHtml(p.title)} write-up"></a>
     <div class="slide-info">
       <h3 class="slide-title">${escapeHtml(p.title)}</h3>
       <p class="slide-summary">${escapeHtml(p.summary || "")}</p>
@@ -128,3 +129,6 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+// tools/generate.js uses this to prerender index.html
+if (typeof module !== "undefined") module.exports = { renderSlide };

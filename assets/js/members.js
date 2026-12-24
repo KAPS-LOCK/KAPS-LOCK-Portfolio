@@ -1,7 +1,7 @@
 // Fetches content/members.json and renders the member cards on index.html.
 // No build step — edit the JSON, refresh the page.
 
-document.addEventListener("DOMContentLoaded", function () {
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
   const grid = document.getElementById("members-grid");
   const count = document.querySelector(".members-count");
   if (!grid) return;
@@ -52,3 +52,6 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
+
+// tools/generate.js uses this to prerender index.html
+if (typeof module !== "undefined") module.exports = { renderCard };
