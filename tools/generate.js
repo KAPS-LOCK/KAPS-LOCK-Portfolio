@@ -1,23 +1,37 @@
 #!/usr/bin/env node
-// Reads content/projects/*.md (if any) and regenerates:
-//   - projects/<slug>.html      one page per write-up
-//   - projects/index.html       the listing page
-//   - content/projects.json     metadata consumed by projects.js (homepage carousel)
-//   - sitemap.xml               homepage + project pages
+// Reads content/posts/*.md (if any) and regenerates:
+//   - posts/<slug>.html         one page per write-up
+//   - posts/index.html          the listing page
+//   - content/posts.json     metadata consumed by posts.js (homepage carousel)
+//   - sitemap.xml               homepage + post pages
+//
+//   - llms.txt                  plain-text summary for AI assistants
 //
 // Usage: node tools/generate.js  (Vercel runs this automatically on deploy).
 //
-// Members are handled separately: content/members.json is fetched and
-// rendered client-side by assets/js/members.js, no build step needed for them.
+// With --prerender (set in vercel.json) it also writes the members and posts into
+// index.html, because most AI crawlers don't run JavaScript. Leave the flag off
+// locally: index.html is tracked. The browser still renders from the JSON.
 
 const fs = require("fs");
 const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
 const SITE = "https://kapslock.xyz";
-const CONTENT_DIR = path.join(ROOT, "content", "projects");
-const OUT_DIR = path.join(ROOT, "projects");
+const CONTENT_DIR = path.join(ROOT, "content", "posts");
+const OUT_DIR = path.join(ROOT, "posts");
 const MEMBERS_FILE = path.join(ROOT, "content", "members.json");
+
+const jsonLd = (data) =>
+  `<script type="application/ld+json">\n${JSON.stringify(data, null, 2).replace(/</g, "\\u003c")}\n</script>`;
+
+const person = (m) => ({
+  "@type": "Person",
+  name: m.realName || m.penName,
+  alternateName: m.penName,
+  jobTitle: m.role,
+  ...(m.portfolio && { url: m.portfolio }),
+});
 
 // ---------- frontmatter + minimal markdown parsing ----------
 
@@ -48,7 +62,7 @@ function escapeHtml(str) {
 
 // Small, dependency-free markdown subset: paragraphs (blank-line separated),
 // ## and ### headings, standalone ![alt](src) images, **bold**, *italic*, `code`,
-// [text](url) links, "- " bullet lists, and ``` fenced code blocks.
+// [text](url) links, "- " bullet lists, "> " one-line quotes, and ``` fenced code blocks.
 // Raw inline HTML (e.g. <br>) passes through untouched.
 function inlineMarkdown(text) {
   const codeSpans = [];
@@ -86,10 +100,13 @@ function markdownToHtml(body) {
       if (subheading) return `<h3>${inlineMarkdown(subheading[1])}</h3>`;
       const heading = block.match(/^##\s+(.+)$/);
       if (heading) return `<h2>${inlineMarkdown(heading[1])}</h2>`;
-      const image = block.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      const image = block.match(/^!\[([^\]]*)\]\(([^)"]+?)(?:\s+"([^"]*)")?\)$/);
       if (image) {
-        return `<figure><img src="${image[2]}" alt="${escapeHtml(image[1])}" loading="lazy" /></figure>`;
+        const caption = image[3] ? `<figcaption>${escapeHtml(image[3])}</figcaption>` : "";
+        return `<figure><img src="${image[2]}" alt="${escapeHtml(image[1])}" loading="lazy" />${caption}</figure>`;
       }
+      const quote = block.match(/^>\s+(.+)$/);
+      if (quote) return `<blockquote>${inlineMarkdown(quote[1])}</blockquote>`;
       const lines = block.split(/\r?\n/);
       if (lines.every((l) => /^-\s+/.test(l.trim()))) {
         const items = lines
@@ -176,7 +193,7 @@ function headMeta({ title, description, url, ogType, ogImage }) {
 <meta name="twitter:card" content="summary" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="../images/favicon.svg" />
 <link rel="icon" type="image/png" sizes="32x32" href="../images/favicon-32.png" />
 <link rel="apple-touch-icon" href="../images/apple-touch-icon.png" />
@@ -219,9 +236,22 @@ function blogPostHtml(p, membersByPenName) {
 ${headMeta({
     title: `${p.title} — KAPS LOCK™`,
     description: p.summary || "",
-    url: `${SITE}/projects/${p.slug}.html`,
+    url: `${SITE}/posts/${p.slug}.html`,
     ogType: "article",
     ogImage: p.cover ? `${SITE}/${p.cover}` : `${SITE}/images/og-cover.png`,
+  })}
+${jsonLd({
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: p.title,
+    description: p.summary || "",
+    datePublished: p.date,
+    url: `${SITE}/posts/${p.slug}.html`,
+    image: `${SITE}/${p.cover || "images/og-cover.png"}`,
+    keywords: p.tech || undefined,
+    about: p.event || undefined,
+    author: p.members.map((n) => ({ "@type": "Person", name: n, url: membersByPenName[n]?.portfolio || undefined })),
+    publisher: { "@type": "Organization", name: "KAPS LOCK", url: SITE },
   })}
 </head>
 <body>
@@ -232,7 +262,7 @@ ${HEADER}
   <div class="wrap">
     <div class="post-wrap">
 
-    <a href="../index.html#projects" class="back-link">&larr; home</a>
+    <a href="../index.html#posts" class="back-link">&larr; home</a>
 
     ${cover}<h1 class="post-title">${escapeHtml(p.title)}</h1>
     ${metaLine ? `<p class="post-meta">${escapeHtml(metaLine)}</p>` : ""}
@@ -259,9 +289,9 @@ ${FOOTER}
 function blogIndexHtml(posts) {
   const cards = posts
     .map(
-      (p) => `        <a href="/projects/${p.slug}.html" class="card">
+      (p) => `        <a href="/posts/${p.slug}.html" class="card">
           <div class="card-photo">
-            <img src="../${p.cover || "images/placeholder.png"}" alt="${escapeHtml(p.title)} cover" loading="lazy" />
+            <img src="../${p.cover || "images/og-cover.png"}" alt="${escapeHtml(p.title)} cover" loading="lazy" />
           </div>
           <div class="card-body">
             <h3 class="pen-name">${escapeHtml(p.title)}</h3>
@@ -276,9 +306,9 @@ function blogIndexHtml(posts) {
 <html lang="en">
 <head>
 ${headMeta({
-    title: "Projects — KAPS LOCK™",
-    description: "Project write-ups from the KAPS LOCK™ collective.",
-    url: `${SITE}/projects/index.html`,
+    title: "Posts — KAPS LOCK™",
+    description: "Write-ups from the KAPS LOCK™ collective.",
+    url: `${SITE}/posts/index.html`,
     ogType: "website",
     ogImage: `${SITE}/images/og-cover.png`,
   })}
@@ -291,11 +321,11 @@ ${HEADER}
   <section class="members" id="blog">
     <div class="wrap">
       <div class="members-header">
-        <h2>Projects</h2>
+        <h2>Posts</h2>
         <span class="members-count">${posts.length} write-up${posts.length === 1 ? "" : "s"}</span>
       </div>
       <div class="members-grid">
-${cards || "        <!-- no projects yet — add content/projects/<slug>.md -->"}
+${cards || "        <!-- no posts yet — add content/posts/<slug>.md -->"}
       </div>
     </div>
   </section>
@@ -318,7 +348,7 @@ function postsJson(posts) {
       title: p.title,
       date: p.date,
       summary: p.summary || "",
-      cover: p.cover || "images/placeholder.png",
+      cover: p.cover || "images/og-cover.png",
       tech: p.tech || "",
       event: p.event || "",
       members: p.members,
@@ -333,13 +363,61 @@ function postsJson(posts) {
 function sitemapXml(posts) {
   const urls = [
     `${SITE}/`,
-    ...(posts.length ? [`${SITE}/projects/index.html`] : []),
-    ...posts.map((p) => `${SITE}/projects/${p.slug}.html`),
+    ...(posts.length ? [`${SITE}/posts/index.html`] : []),
+    ...posts.map((p) => `${SITE}/posts/${p.slug}.html`),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url>\n    <loc>${u}</loc>\n  </url>`).join("\n")}
 </urlset>
+`;
+}
+
+// ---------- what crawlers read without running JavaScript ----------
+
+function prerenderHome(posts, members) {
+  const { renderCard } = require("../assets/js/members.js");
+  const { renderSlide } = require("../assets/js/posts.js");
+  const file = path.join(ROOT, "index.html");
+  let html = fs.readFileSync(file, "utf8");
+  // fail the build loudly if index.html no longer has what we fill in
+  const fill = (find, replace) => {
+    if (!find.test(html)) throw new Error(`prerender: ${find} not found in index.html`);
+    html = html.replace(find, replace);
+  };
+
+  fill(/<span class="members-count">[^<]*<\/span>/, () => `<span class="members-count">${members.length} members</span>`);
+  fill(/<!-- rendered at runtime by members\.js[^>]*-->/, () => members.map(renderCard).join("\n"));
+  if (posts.length) {
+    const byPenName = Object.fromEntries(members.map((m) => [m.penName, m]));
+    const slides = JSON.parse(postsJson(posts)).map((p, i) => renderSlide(p, i, byPenName));
+    fill(/<section class="posts" id="posts" hidden>/, () => '<section class="posts" id="posts">');
+    fill(/<!-- rendered at runtime by posts\.js[^>]*-->/, () => `<div class="carousel-frame">\n${slides.join("\n")}\n</div>`);
+  }
+  fill(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/, (_, open, body) =>
+    jsonLd({ ...JSON.parse(body), member: members.map(person) }));
+
+  fs.writeFileSync(file, html);
+}
+
+function llmsTxt(posts, members) {
+  const description = fs.readFileSync(path.join(ROOT, "index.html"), "utf8")
+    .match(/<meta name="description" content="([^"]*)"/)[1];
+  return `# KAPS LOCK
+
+> ${description}
+
+- Website: ${SITE}/
+- GitHub: https://github.com/KAPS-LOCK
+- LinkedIn: https://www.linkedin.com/company/kaps-lock/
+
+## Members
+
+${members.map((m) => `- ${m.realName || m.penName} (${m.penName}): ${m.role}${m.portfolio ? `, ${m.portfolio}` : ""}`).join("\n")}
+
+## Posts
+
+${posts.map((p) => `- [${p.title}](${SITE}/posts/${p.slug}.html): ${[p.summary, p.event, p.date].filter(Boolean).join(" · ")}`).join("\n")}
 `;
 }
 
@@ -351,7 +429,7 @@ function main() {
   );
 
   if (!posts.length && !fs.existsSync(CONTENT_DIR)) {
-    console.log("No content/projects/*.md yet — nothing to generate.");
+    console.log("No content/posts/*.md yet — nothing to generate.");
     return;
   }
 
@@ -362,10 +440,14 @@ function main() {
     fs.writeFileSync(path.join(OUT_DIR, `${p.slug}.html`), blogPostHtml(p, membersByPenName));
   }
   fs.writeFileSync(path.join(OUT_DIR, "index.html"), blogIndexHtml(posts));
-  fs.writeFileSync(path.join(ROOT, "content", "projects.json"), postsJson(posts));
+  fs.writeFileSync(path.join(ROOT, "content", "posts.json"), postsJson(posts));
   fs.writeFileSync(path.join(ROOT, "sitemap.xml"), sitemapXml(posts));
 
-  console.log(`Generated ${posts.length} project page(s), projects.json, and sitemap.xml.`);
+  const members = Object.values(membersByPenName).sort((a, b) => a.order - b.order);
+  fs.writeFileSync(path.join(ROOT, "llms.txt"), llmsTxt(posts, members));
+  if (process.argv.includes("--prerender")) prerenderHome(posts, members);
+
+  console.log(`Generated ${posts.length} post page(s), posts.json, sitemap.xml, and llms.txt.`);
 }
 
 main();

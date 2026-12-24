@@ -282,6 +282,18 @@ img {
   .members-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
+/* member roster only: smaller cards than the posts listing, which shares .members-grid and .card */
+#members-grid { grid-template-columns: minmax(0, 300px); justify-content: center; gap: 24px; }
+@media (min-width: 640px) {
+  #members-grid { grid-template-columns: repeat(2, minmax(0, 270px)); }
+}
+@media (min-width: 1024px) {
+  #members-grid { grid-template-columns: repeat(3, minmax(0, 270px)); }
+}
+#members-grid .card { padding: 12px; }
+#members-grid .card-body .pen-name { font-size: 17px; }
+#members-grid .card-body .bio { margin-top: 8px; font-size: 12px; }
+
 /* ---------- member card (Industrial Blueprint Look) ---------- */
 .card {
   display: block;
@@ -327,6 +339,9 @@ img {
     transition: filter 0.2s ease;
   }
 
+  /* the no-photo avatar stays plain grey */
+  .card .card-photo img[src$="placeholder.png"] { filter: none; }
+
   .card:hover .card-photo img {
     filter: grayscale(0%) sepia(0%) contrast(100%) brightness(100%);
   }
@@ -368,13 +383,42 @@ img {
   color: #454340;
 }
 
-/* ---------- projects carousel ---------- */
-.projects {
+/* phones: the same .card, laid out as a row with a circular photo */
+@media (max-width: 639px) {
+  /* .members/.posts already pad 24px; dropping .wrap's second 24px lines them up with the logo */
+  #members > .wrap,
+  .posts > .wrap { padding: 0; }
+  /* edge to edge and stacked: only the card's top and bottom lines remain */
+  #members-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0 -24px;
+    border-top: 1px solid var(--line);
+  }
+  #members-grid .card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 24px;
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none; /* rows sit on the page colour */
+    box-shadow: none;
+    transform: none;
+  }
+  #members-grid .card-photo { flex: none; width: 56px; aspect-ratio: 1; border-radius: 50%; }
+  #members-grid .card-body { flex: 1; min-width: 0; margin: 0; }
+  #members-grid .card-body .real-name,
+  #members-grid .card-body .bio { display: none; }
+}
+
+/* ---------- posts carousel ---------- */
+.posts {
   padding: 0 24px 96px;
   scroll-margin-top: 80px;
 }
 @media (min-width: 768px) {
-  .projects { padding: 0 40px 128px; }
+  .posts { padding: 0 40px 128px; }
 }
 
 .carousel {
@@ -562,15 +606,32 @@ img {
   margin-top: 16px;
 }
 .carousel-dots button {
-  width: 22px;
-  height: 3px;
+  position: relative;
+  overflow: hidden;
+  width: 40px;
+  height: 4px;
   padding: 0;
   border: none;
   background: var(--line);
   cursor: pointer;
 }
-.carousel-dots button.active {
+/* the active bar fills while its slide is showing; posts.js advances when it ends */
+.carousel-dots button.active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: var(--vintage-accent);
+  transform-origin: left;
+  animation: slide-timer 6s linear forwards;
+}
+.paused .carousel-dots button.active::after {
+  animation-play-state: paused;
+}
+@keyframes slide-timer {
+  from { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel-dots button.active::after { animation: none; }
 }
 
 /* ---------- blog post page ---------- */
@@ -605,6 +666,91 @@ img {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
+/* cover is a scoreboard screenshot: cropping would cut the rows off */
+main[data-slug="northpole-ctf-2026"] .post-cover img {
+  aspect-ratio: auto;
+  height: auto;
+}
+.post-body blockquote {
+  margin: 36px auto 40px;
+  max-width: 420px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.5;
+  text-align: center;
+}
+.post-body blockquote::before,
+.post-body blockquote::after {
+  font-style: normal;
+  font-size: 1.5em;
+  line-height: 0;
+  vertical-align: -0.2em;
+  color: var(--vintage-accent);
+}
+.post-body blockquote::before {
+  content: "\201C";
+  margin-right: 4px;
+}
+.post-body blockquote::after {
+  content: "\201D";
+  margin-left: 4px;
+}
+/* meme stickers: in the page margins when there is room, small and on their own line when not */
+.post-body figure:has(img[src*="/memes/"]) {
+  width: 90px;
+  margin: 0 0 14px auto;
+  border: none;
+  background: none;
+  overflow: visible;
+  transform: rotate(4deg);
+}
+.post-body figure:nth-of-type(even):has(img[src*="/memes/"]) {
+  margin: 0 auto 14px 0;
+  transform: rotate(-4deg);
+}
+.post-body img[src*="/memes/"] {
+  width: 100%;
+  height: auto;
+}
+.post-body figure:has(img[src*="/memes/"]) figcaption {
+  margin-top: 4px;
+  font-family: "Caveat", cursive;
+  font-size: 19px;
+  line-height: 1.1;
+  text-align: center;
+}
+.post-body figure:has(img[src*="praying-kitten"]) {
+  width: 64px;
+}
+@media (min-width: 1180px) {
+  /* negative margin equals sticker width plus gap, so the text never wraps or moves */
+  .post-body figure:has(img[src*="/memes/"]) {
+    float: right;
+    width: 110px;
+    margin: 0 -140px 0 30px;
+  }
+  .post-body figure:nth-of-type(even):has(img[src*="/memes/"]) {
+    float: left;
+    margin: 0 30px 0 -140px;
+  }
+  .post-body figure:nth-of-type(n):has(img[src*="praying-kitten"]) {
+    width: 75px;
+    margin-right: -105px;
+  }
+  .post-body figure:nth-of-type(even):has(img[src*="praying-kitten"]) {
+    margin: 0 30px 0 -105px;
+  }
+}
+main[data-slug="northpole-ctf-2026"] .post-body > p:last-child {
+  margin-top: 36px;
+  text-align: right;
+  font-family: "Caveat", cursive;
+  font-size: 26px;
+}
+main[data-slug="northpole-ctf-2026"] .post-body > p:last-child em {
+  font-style: normal;
+}
 
 .post-title {
   margin: 32px 0 0;
@@ -615,26 +761,31 @@ img {
   color: var(--ink);
 }
 
-main[data-slug="nitectf-2026-glimpse"] .post-title {
+main[data-slug="nitectf-2026-glimpse"] .post-title,
+main[data-slug="northpole-ctf-2026"] .post-title {
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: clamp(22px, 4vw, 30px);
   line-height: 1.3;
 }
-main[data-slug="nitectf-2026-glimpse"] .post-body h2 {
+main[data-slug="nitectf-2026-glimpse"] .post-body h2,
+main[data-slug="northpole-ctf-2026"] .post-body h2 {
   font-family: var(--font-mono);
   font-weight: 600;
   font-size: 20px;
   line-height: 1.4;
 }
-main[data-slug="nitectf-2026-glimpse"] .post-body h3 {
+main[data-slug="nitectf-2026-glimpse"] .post-body h3,
+main[data-slug="northpole-ctf-2026"] .post-body h3 {
   font-family: var(--font-mono);
   font-weight: 500;
   font-size: 17px;
   line-height: 1.4;
 }
 main[data-slug="nitectf-2026-glimpse"] .post-body p,
-main[data-slug="nitectf-2026-glimpse"] .post-body li {
+main[data-slug="northpole-ctf-2026"] .post-body p,
+main[data-slug="nitectf-2026-glimpse"] .post-body li,
+main[data-slug="northpole-ctf-2026"] .post-body li {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;

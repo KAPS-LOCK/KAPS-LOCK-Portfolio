@@ -2,7 +2,7 @@
 title: Spotify 2006
 date: 2026-07-11
 summary: A fully working music app — search, playback, playlists, and an AI DJ — reskinned into three completely different early-2000s looks you can switch between live.
-cover: images/covers/spotify.png
+cover: images/covers/spotify.jpg
 tech: JavaScript, React, Vite, Zustand, Groq AI
 event: RIFT
 rank: Ranked #6

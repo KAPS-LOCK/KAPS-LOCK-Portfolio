@@ -1,13 +1,13 @@
 # KAPS LOCK — static site
 
 Plain HTML/CSS/JS, zero npm dependencies. **Members** are pure data — edit a
-JSON file and refresh, no build step. **Projects** are one Markdown file each;
+JSON file and refresh, no build step. **Posts** are one Markdown file each;
 a tiny dependency-free Node script (`tools/generate.js`) turns them into pages,
 and Vercel runs that script automatically on deploy — you never run it yourself.
 
 ## Running it locally
 
-The member grid and Projects carousel fetch JSON at runtime, so opening
+The member grid and Posts carousel fetch JSON at runtime, so opening
 `index.html` by double-clicking it (`file://...`) will not work — it needs a
 real server.
 
@@ -47,11 +47,11 @@ Edit `content/members.json` directly. Each entry looks like:
 
 Save, refresh the page (Live Server does this for you) — no generator to run, nothing else to build.
 
-## Adding a project
+## Adding a post
 
-1. Copy `content/projects/_template.md` to `content/projects/<slug>.md`.
+1. Copy `content/posts/_template.md` to `content/posts/<slug>.md`.
 2. Fill in the frontmatter and write the body in Markdown.
-3. Push. **You never run a build script yourself** — Vercel runs `tools/generate.js` on deploy and the project goes live.
+3. Push. **You never run a build script yourself** — Vercel runs `tools/generate.js` on deploy and the post goes live.
 
 Frontmatter:
 
@@ -73,26 +73,26 @@ live: https://lockpick.example
 - Only `title` and `date` are required — `cover`, `tech`, `event`, `rank`, `members`, `github`, `live` are all optional, and anything missing just doesn't render.
 - `cover` is a repo-relative path (drop the image in `images/covers/`).
 - `members` is a comma-separated list of pen names from `members.json`; their photos become the overlapping avatar row on the card and the write-up.
-- The body is Markdown: paragraphs, `## headings`, standalone `![alt](../images/foo.png)` image lines, **bold**, *italic*, [links](…).
+- The body is Markdown: paragraphs, `## headings`, standalone `![alt](../images/foo.png "optional caption")` image lines, `- ` lists, `> ` one-line quotes, fenced code, **bold**, *italic*, [links](…).
 
-On deploy the generator produces `projects/<slug>.html`, the `projects/index.html` listing, `content/projects.json` (which the homepage carousel reads), and `sitemap.xml` — all gitignored build output, never edited or committed by hand.
+On deploy the generator produces `posts/<slug>.html`, the `posts/index.html` listing, `content/posts.json` (which the homepage carousel reads), `sitemap.xml`, and `llms.txt` — all gitignored build output, never edited or committed by hand. On Vercel it also writes the members and posts into `index.html` (`--prerender`), so crawlers that don't run JavaScript can read them.
 
-**Want to preview a project before pushing?** Run `node tools/generate.js` once, then reload with Live Server as usual.
+**Want to preview a post before pushing?** Run `node tools/generate.js` once, then reload with Live Server as usual.
 
 ## Structure
 
 ```
-index.html               → hero + Active Members grid + Projects carousel (both filled in at runtime)
+index.html               → hero + Active Members grid + Posts carousel (both filled in at runtime)
 assets/
   css/style.css          → all styles for every page
   js/main.js             → footer year + hero typewriter effect
   js/members.js          → fetches content/members.json and renders the member cards
-  js/projects.js         → fetches content/projects.json and renders the Projects carousel
+  js/posts.js         → fetches content/posts.json and renders the Posts carousel
 content/                 → the only files you hand-edit
   members.json           → one array, one object per member — SOURCE OF TRUTH
-  projects/*.md          → one file per project write-up (copy _template.md to start)
-tools/generate.js        → content/projects/*.md → projects/*.html + projects/index.html
-                           + content/projects.json + sitemap.xml
+  posts/*.md          → one file per post write-up (copy _template.md to start)
+tools/generate.js        → content/posts/*.md → posts/*.html + posts/index.html
+                           + content/posts.json + sitemap.xml + llms.txt
 vercel.json              → tells Vercel to run tools/generate.js on every deploy
 ```
 
@@ -105,6 +105,6 @@ https://kapslock.xyz/
 - Fonts (Instrument Serif, Inter, JetBrains Mono) load from Google Fonts —
   you'll need an internet connection for them to appear; otherwise the
   page falls back to system fonts.
-- Member photos live in `images/members/` (or are external URLs); project
-  covers in `images/covers/`; `images/placeholder.png` is the fallback cover
-  for a project with none set.
+- Member photos live in `images/members/` (or are external URLs); post
+  covers in `images/covers/`; `images/placeholder.png` is the no-photo avatar;
+  a post with no cover uses `images/og-cover.png`.
